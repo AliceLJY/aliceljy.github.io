@@ -863,6 +863,71 @@ a { color: inherit; text-decoration: none; }
 /* 公开仓库数读不到时的兜底注（script.js 加） */
 .stat-asof { font-size: 0.68rem; line-height: 1.3; color: var(--text-soft); opacity: 0.85; }
 
+/* ============ 玩具架飘带（2026-12-10）：小游戏封面慢慢飘过，点哪张进哪个 ============ */
+/* 放在个人卡最下面、「玩具架」按钮下方的通栏，在「找到我」之后，不挤手机第一屏；在卡片内容区里，碰不到右边缘的猫。
+   script.js 用 Web Animations 往左飘（约 28px/秒），鼠标碰上、手指按住、键盘焦点进来都停；
+   默认（减少动态、脚本没跑）是一排静止的图，多出来的可以横着滑；script.js 开始飘时加 .is-drifting：裁掉、两端渐隐。 */
+.toy-drift {
+  grid-column: 1 / -1;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 2.5px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.toy-drift.is-drifting {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.toy-track {
+  list-style: none;
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  padding: 4px 6px 10px 4px;
+}
+.toy-track li { --tone: var(--c-lime); flex: none; }
+.toy-track li:nth-child(4n+2) { --tone: var(--c-orange); }
+.toy-track li:nth-child(4n+3) { --tone: var(--c-pink); }
+.toy-track li:nth-child(4n) { --tone: var(--c-blue); }
+.toy-track a {
+  position: relative;
+  display: block;
+  width: 136px;
+  border: 2px solid var(--ink);
+  border-radius: 12px 10px 13px 9px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--tone) 25%, var(--card-soft));
+  box-shadow: 3px 3px 0 var(--tone);
+  transition: transform 0.42s cubic-bezier(.34, 1.8, .5, 1), box-shadow 0.2s ease;
+}
+.toy-track img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.toy-track .toy-name {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toy-track .no-cover a { aspect-ratio: 4 / 3; }  /* 封面没加载出来：留一块同色底和游戏名，宽度不变，飘动不跳 */
+.toy-track .no-cover img { display: none; }
+@media (hover: hover) {
+  .toy-track a:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--tone); }
+}
+.toy-track a:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tone); transition-duration: 0.06s; }
+.toy-track a:focus-visible { outline: 3px solid var(--c-orange); outline-offset: 2px; }
+@media (max-width: 680px) { .toy-track a { width: 116px; } }
+
 /* ============ 撸铁猫（2026-12-10）：贴屏幕右边探头，按广州时间作息，点它会蹦出来 ============ */
 /* 平时只露 --peek 宽（电脑 46px、手机 34px）：屏幕右边这一条里只有页边距、卡片边框和内边距
    （电脑到内容 50.5px、手机 38.5px），没有能点的东西。蹦出来的整只猫和气泡 pointer-events: none，

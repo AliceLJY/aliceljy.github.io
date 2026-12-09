@@ -39,7 +39,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=20261210b" />
+  <link rel="stylesheet" href="style.css?v=20261210c" />
 
   <script type="application/ld+json">
   {
@@ -125,6 +125,22 @@
         <a class="btn-play" href="https://aliceljy.github.io/playground/" target="_blank" rel="noopener">玩具架 · 小游戏与 3D 展页</a>
         <a class="btn-play btn-office" href="https://aliceljy.github.io/playground/ai-office/" target="_blank" rel="noopener">像素办公室 · 看 AI 们在干嘛</a>
       </div>
+      </div>
+
+      <!-- 玩具架飘带（2026-12-10，Alice：「能随机飘过我的小游戏链接图片么？点图片就进我playground玩游戏」）：
+           script.js 从 playground 首页的小游戏栏（section[data-key="games"]）实时读名单、每次随机挑几张慢慢飘过；
+           读不到就用下面这份写死的小名单（不跑脚本时它就是一排静止的图） -->
+      <div class="toy-drift" id="toy-drift" role="region" aria-label="playground 里的小游戏，点封面进去玩">
+        <ul class="toy-track">
+          <li><a href="https://aliceljy.github.io/playground/guangzhou-rich/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/guangzhou-rich.webp" alt="花城收租佬" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">花城收租佬</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/suisui/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/suisui.webp" alt="碎碎平安" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">碎碎平安</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/qilou-rain/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/qilou-rain.webp" alt="骑楼雨夜" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">骑楼雨夜</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/muke-zhai/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/muke-zhai.webp" alt="穆柯寨 · 不打不相识" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">穆柯寨 · 不打不相识</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/lumao/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/lumao.webp" alt="撸猫撸了一手毛" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">撸猫撸了一手毛</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/xiaoju-racing/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/xiaoju-racing.webp" alt="小橘飞车 · 珠江杯" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">小橘飞车 · 珠江杯</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/slipper-smash/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/slipper-smash.webp" alt="凉拖拍蟑螂" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">凉拖拍蟑螂</span></a></li>
+          <li><a href="https://aliceljy.github.io/playground/coal-build/" target="_blank" rel="noopener"><img src="https://aliceljy.github.io/playground/covers/coal-build.webp" alt="小黑煤球盖广州" width="640" height="480" loading="lazy" decoding="async" /><span class="toy-name">小黑煤球盖广州</span></a></li>
+        </ul>
       </div>
     </aside>
 
@@ -406,6 +422,6 @@
   <span class="cat-z" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>
 </div>
 
-<script src="script.js?v=20261210b"></script>
+<script src="script.js?v=20261210c"></script>
 </body>
 </html>

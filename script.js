@@ -219,6 +219,106 @@
     });
   }
 
+  /* ---------------- 玩具架飘带：playground 小游戏封面慢慢飘过，每次随机挑，点哪张进哪个 ----------------
+     名单从 playground 首页的小游戏栏实时读（她加新游戏，这里自动带上）；3 秒读不到或少于 4 个，就用 HTML 里写死的那份。 */
+  var drift = document.getElementById('toy-drift');
+  if (drift) {
+    var PG = 'https://aliceljy.github.io/playground/';
+    var track = drift.querySelector('.toy-track');
+    var PICK = 9, SPEED = 28; /* 一次挑几张；每秒飘多少像素 */
+    var fallback = [].map.call(track.querySelectorAll('a'), function (a) {
+      var img = a.querySelector('img');
+      return { href: a.href, name: img.alt, cover: img.src };
+    });
+    var shuffle = function (list) {
+      list = list.slice();
+      for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t; }
+      return list;
+    };
+    /* 和 playground 首页自己配封面的规则一致：data-cover 优先；本站其他 Pages 取仓名；GitHub 等外链没有封面，跳过；站内取第一段目录名 */
+    var readGames = function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      return [].map.call(doc.querySelectorAll('section[data-key="games"] a.card'), function (a) {
+        var h = a.getAttribute('href') || '', nameEl = a.querySelector('.name'), cover = a.getAttribute('data-cover');
+        var m = /^https:\/\/aliceljy\.github\.io\/([^\/]+)/.exec(h);
+        if (!cover) cover = m ? 'covers/' + m[1] + '.webp' : (/^https?:/.test(h) ? '' : 'covers/' + h.replace(/\/.*$/, '') + '.webp');
+        return {
+          href: /^https?:/.test(h) ? h : PG + h,
+          name: nameEl && nameEl.firstChild ? nameEl.firstChild.textContent.trim() : '',
+          cover: !cover ? '' : /^https?:/.test(cover) ? cover : PG + cover
+        };
+      }).filter(function (g) { return g.href && g.name && g.cover; });
+    };
+    var item = function (g, copy) {
+      var li = document.createElement('li'), a = document.createElement('a');
+      var img = document.createElement('img'), cap = document.createElement('span');
+      a.href = g.href; a.target = '_blank'; a.rel = 'noopener';
+      img.src = g.cover; img.alt = copy ? '' : g.name; img.width = 640; img.height = 480; img.decoding = 'async';
+      img.onerror = function () { li.classList.add('no-cover'); };
+      cap.className = 'toy-name'; cap.textContent = g.name;
+      if (copy) { li.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; } /* 为无缝循环复制的那几份，读屏和 Tab 都跳过 */
+      a.appendChild(img); a.appendChild(cap); li.appendChild(a);
+      return li;
+    };
+
+    var anim = null, picks = [], hover = false, held = false, focused = false, seen = true, releaseTimer;
+    var sync = function () {
+      if (!anim) return;
+      if (hover || held || focused || !seen) anim.pause(); else anim.play();
+    };
+    var lay = function () {
+      if (anim) { anim.cancel(); anim = null; }
+      track.textContent = '';
+      picks.forEach(function (g) { track.appendChild(item(g, false)); });
+      if (!motion || typeof track.animate !== 'function' || picks.length < 2) { drift.classList.remove('is-drifting'); return; }
+      picks.forEach(function (g) { track.appendChild(item(g, true)); });
+      var period = track.children[picks.length].offsetLeft - track.children[0].offsetLeft; /* 一整份的宽度，含间距 */
+      while (track.scrollWidth < period + drift.clientWidth + 40) picks.forEach(function (g) { track.appendChild(item(g, true)); });
+      drift.classList.add('is-drifting');
+      anim = track.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-period) + 'px)' }],
+        { duration: period / SPEED * 1000, iterations: Infinity });
+      sync();
+    };
+    var build = function (list, source) {
+      drift.setAttribute('data-source', source);
+      picks = shuffle(list).slice(0, PICK);
+      lay();
+    };
+    var load = function () {
+      var live = typeof fetch !== 'function' ? Promise.reject(new Error('no fetch')) : Promise.race([
+        fetch(PG).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
+        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 3000); })
+      ]).then(readGames).then(function (games) { if (games.length < 4) throw new Error('too few'); return games; });
+      live.then(function (games) { build(games, 'live'); }, function () { build(fallback, 'fallback'); });
+    };
+
+    /* 碰上就停：鼠标移上去、手指按住（松手 2.5 秒后再飘）、键盘焦点进来；滚出视口也停，省电 */
+    drift.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; sync(); } });
+    drift.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hover = false; sync(); } });
+    drift.addEventListener('pointerdown', function () { held = true; clearTimeout(releaseTimer); sync(); });
+    var release = function () { clearTimeout(releaseTimer); releaseTimer = setTimeout(function () { held = false; sync(); }, 2500); };
+    drift.addEventListener('pointerup', release);
+    drift.addEventListener('pointercancel', release);
+    drift.addEventListener('focusin', function () { focused = true; sync(); });
+    drift.addEventListener('focusout', function () { focused = false; sync(); });
+    var lastW = drift.clientWidth, layTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(layTimer);
+      layTimer = setTimeout(function () { if (picks.length && drift.clientWidth !== lastW) { lastW = drift.clientWidth; lay(); } }, 200);
+    });
+
+    if ('IntersectionObserver' in window) {
+      var started = false;
+      new IntersectionObserver(function (entries) {
+        seen = entries[0].isIntersecting;
+        if (seen && !started) { started = true; load(); } /* 快滚到了再去读名单，不白占首屏的流量 */
+        sync();
+      }, { rootMargin: '300px 0px' }).observe(drift);
+    } else {
+      load();
+    }
+  }
+
   /* ---------------- 撸铁猫：贴屏幕右边探头；按广州时间作息，深夜在睡；点一下蹦出来做个动作、说句话 ---------------- */
   var cat = document.getElementById('cat');
   if (cat && !cat.hidden) {

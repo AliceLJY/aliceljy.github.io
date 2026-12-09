@@ -132,3 +132,18 @@ test('the cat stays out of the way of links', () => {
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(reduced, /\.cat-z i \{ opacity: 0\.85; \}/u);
 });
+
+// 2026-12-10 addition: playground game covers drift past under the toy-shelf button; click one to play it.
+test('the toy-shelf strip reads the live game list and has a fallback', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const strip = html.slice(html.indexOf('<div class="toy-drift"'), html.indexOf('</ul>', html.indexOf('<div class="toy-drift"')));
+  const games = [...strip.matchAll(/<a href="(https:\/\/aliceljy\.github\.io\/playground\/[\w-]+\/)"[^>]*><img src="https:\/\/aliceljy\.github\.io\/playground\/covers\/([\w-]+)\.webp" alt="([^"]+)"/gu)];
+  assert.ok(games.length >= 4, `fallback list has only ${games.length} games`);
+  for (const [, href, cover] of games) assert.ok(href.endsWith(`/${cover}/`), `${href} does not match cover ${cover}`);
+  assert.match(script, /section\[data-key="games"\] a\.card/u);       // live list = the games shelf of the playground home page
+  assert.match(script, /build\(fallback, 'fallback'\)/u);              // any failure falls back to the list above
+  assert.match(script, /if \(!motion \|\| typeof track\.animate !== 'function'/u); // reduced motion: no animation
+  // static by default (reduced motion / no script): a still row you can scroll; only script-driven drifting clips it
+  assert.match(css, /\.toy-drift \{[^}]*overflow-x: auto;/u);
+  assert.match(css, /\.toy-drift\.is-drifting \{[^}]*overflow: hidden;/u);
+});
