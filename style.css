@@ -311,6 +311,9 @@ a { color: inherit; text-decoration: none; }
 .socials li:nth-child(2) b { background: var(--c-orange); }
 .socials li:nth-child(3) b { background: var(--c-yellow); }
 .socials li:nth-child(4) b { background: var(--c-pink); }
+.socials li:nth-child(5) b { background: var(--c-blue); color: #fff; }
+.socials li:nth-child(6) b { background: var(--c-purple); color: #fff; }
+.socials li:nth-child(7) b { background: color-mix(in srgb, var(--c-pink) 45%, #fff); }
 .socials a:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
 
 .bio {
@@ -757,6 +760,40 @@ a { color: inherit; text-decoration: none; }
 }
 
 
+/* ============ 视频（2026-12-09：主力在视频，公众号缩成页尾一条） ============ */
+.vid-lead { color: var(--text-soft); font-size: 0.92rem; margin: -4px 0 14px; }
+.vid-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.vid-grid li { --tone: var(--c-orange); }
+.vid-grid li:nth-child(2) { --tone: var(--c-blue); }
+.vid-grid li:nth-child(3) { --tone: var(--c-lime); }
+.vid-grid li:nth-child(4) { --tone: var(--c-purple); }
+.vid-grid a { display: flex; flex-direction: column; gap: 6px; color: inherit; }
+.vid-grid img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 14px 11px 15px 12px;
+  box-shadow: 3px 3px 0 var(--tone);
+  background: var(--card-soft);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.vid-grid a:hover img { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--tone); }
+.vid-title { font-family: var(--font-hand); font-weight: 800; font-size: 1rem; margin-top: 4px; }
+.vid-desc { font-size: 0.82rem; color: var(--text-soft); line-height: 1.5; }
+.vid-platforms { margin-top: 18px; }
+
+.mp-slim { display: flex; gap: 18px; align-items: center; }
+.mp-slim .qrcode { width: 92px; height: 92px; box-shadow: 3px 3px 0 var(--c-pink); }
+.mp-slim .mp-slogan { font-size: 0.95rem; }
+.mp-slim .mp-picks { border: none; padding: 0; margin-top: 6px; gap: 4px; }
+
 /* ============ 响应式 ============ */
 @media (max-width: 1080px) {
   .profile { grid-template-columns: auto minmax(0, 1fr); }
@@ -778,13 +815,14 @@ a { color: inherit; text-decoration: none; }
   .timeline li { padding-bottom: 22px !important; }
   .timeline li:last-child { padding-bottom: 4px !important; }
 
-  /* 手机端把公众号卡提到"我是谁"讲完的位置，别沉底 */
+  /* 手机端顺序：我是谁 → 我做的那部分 → 视频 → 历程 → 作品 → 公众号（12-09 起公众号沉底，视频接在「我做的那部分」后面） */
   .profile { order: 1; }
   .mypart { order: 1; }
+  .videos { order: 1; }
   .mypart-list { grid-template-columns: 1fr; gap: 10px; }
   .lead-big { font-size: 1.25rem; }
   .journey { order: 2; }
-  .mp { order: 3; }
+  .mp { order: 5; }
   .right-col { order: 4; }
 
   .right-col { gap: 18px; }
@@ -811,6 +849,10 @@ a { color: inherit; text-decoration: none; }
   .avatar { width: 108px; height: 108px; }
 
   .mp-flow { flex-direction: column; align-items: flex-start; }
+  .vid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .mp-slim { align-items: flex-start; }
+  .mp-slim .qrcode { width: 80px; height: 80px; }
+  .mp-slim .mp-picks { border: none; padding: 0; }
   .qrcode { width: 150px; height: 150px; }
   .mp-picks {
     border-left: none;
