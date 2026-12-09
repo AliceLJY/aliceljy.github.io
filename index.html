@@ -39,7 +39,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=20261210a" />
+  <link rel="stylesheet" href="style.css?v=20261210b" />
 
   <script type="application/ld+json">
   {
@@ -393,6 +393,19 @@
 
 </div>
 
-<script src="script.js?v=20261210a"></script>
+<!-- 撸铁猫（2026-12-10）：贴屏幕右边探头，按广州时间作息（0–7 点在睡），点一下蹦出来做个动作、说句话。
+     平时只露屏幕最右边一条（那里只有页边距和卡片边框，没有能点的东西）；蹦出来的整只猫和气泡不接收点击。
+     图片是 Gemini 照横幅那只猫画的，macOS Vision 抠图，素材在 assets/cat/ -->
+<div class="cat" id="cat" data-state="awake" data-mood="type">
+  <button class="cat-peek" type="button" aria-label="撸铁猫在屏幕边上探头，点它一下">
+    <img class="cat-open" src="assets/cat/side.webp" alt="" width="192" height="240" onerror="this.closest('.cat').hidden = true" />
+    <img class="cat-shut" src="assets/cat/side-sleep.webp" alt="" width="192" height="240" />
+  </button>
+  <img class="cat-pop" src="assets/cat/pop-type.webp" alt="" width="240" height="240" />
+  <p class="cat-say" role="status" aria-live="polite"></p>
+  <span class="cat-z" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>
+</div>
+
+<script src="script.js?v=20261210b"></script>
 </body>
 </html>

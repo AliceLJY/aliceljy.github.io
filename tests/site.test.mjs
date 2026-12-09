@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -79,13 +79,56 @@ test('motion switch respects reduced motion and has a failsafe', () => {
   assert.match(script, /window\.__siteAlive = true/u);
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(reduced, /transition: none !important; animation: none !important;/u);
-  // anything hidden for a reveal must be scoped under .js-motion
-  for (const m of css.matchAll(/^([^{}\n]+)\{[^}]*opacity:\s*0[;\s]/gmu)) {
-    assert.match(m[1], /\.js-motion/u, `"${m[1].trim()}" hides content without the .js-motion switch`);
+  // anything hidden for a reveal must be scoped under .js-motion. The cat's own pieces (.cat…) are exempt:
+  // its bubble and pop-out are reactions that only appear when clicked, not page content.
+  let rules = css; // drop @keyframes blocks: their 0%/100% steps are not selectors
+  for (let i = rules.indexOf('@keyframes'); i >= 0; i = rules.indexOf('@keyframes')) {
+    let depth = 0, j = rules.indexOf('{', i);
+    for (; j < rules.length; j++) {
+      if (rules[j] === '{') depth++;
+      else if (rules[j] === '}' && --depth === 0) break;
+    }
+    rules = rules.slice(0, i) + rules.slice(j + 1);
+  }
+  for (const m of rules.matchAll(/^([^{}\n]+)\{[^}]*opacity:\s*0[;\s]/gmu)) {
+    const sel = m[1].trim();
+    if (sel.split(',').every((x) => /^\.cat[\s.\[:-]/u.test(x.trim()))) continue;
+    assert.match(sel, /\.js-motion/u, `"${sel}" hides content without the .js-motion switch`);
   }
 });
 
 test('CSS and JS carry a cache-busting version', () => {
   assert.match(html, /href="style\.css\?v=\d{8}[a-z]?"/u);
   assert.match(html, /src="script\.js\?v=\d{8}[a-z]?"/u);
+});
+
+// 2026-12-10: the gym cat peeks in from the right edge of the screen.
+test('the cat is on the page and can be clicked', () => {
+  assert.match(html, /<div class="cat" id="cat"/u);
+  assert.match(html, /<button class="cat-peek" type="button" aria-label="[^"]+"/u);
+  for (const f of ['side.webp', 'side-sleep.webp', 'pop-lift.webp', 'pop-coffee.webp', 'pop-type.webp', 'pop-stretch.webp']) {
+    assert.ok(existsSync(new URL(`../assets/cat/${f}`, import.meta.url)), `assets/cat/${f} missing`);
+  }
+  assert.match(script, /peek\.addEventListener\('click'/u);
+});
+
+test('the cat keeps Guangzhou hours and sleeps at night', () => {
+  assert.match(script, /getUTCHours\(\) \+ 8\) % 24/u);
+  assert.match(script, /if \(h < 7\) return 'sleep'/u);
+  assert.match(script, /'data-state', m === 'sleep' \? 'sleep' : 'awake'/u);
+});
+
+// It must never cover anything clickable: at rest it only shows a strip narrower than the page padding plus the
+// card border and padding (50.5 px on a computer, 38.5 px on a phone), and what pops out lets clicks through.
+test('the cat stays out of the way of links', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const px = (re) => Number(css.match(re)?.[1]);
+  assert.ok(px(/\.cat \{\s*--peek: (\d+)px/u) < 50.5, 'desktop peek must stay inside the page padding');
+  assert.ok(px(/--peek: (\d+)px; --cat-h: 96px/u) < 38.5, 'phone peek must stay inside the page padding');
+  for (const cls of ['cat-pop', 'cat-say', 'cat-z']) {
+    const rule = css.match(new RegExp(`\\.${cls} \\{[^}]*\\}`, 'u'))?.[0] ?? '';
+    assert.match(rule, /pointer-events: none/u, `.${cls} must let clicks through`);
+  }
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\.cat-z i \{ opacity: 0\.85; \}/u);
 });

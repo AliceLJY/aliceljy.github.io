@@ -219,6 +219,99 @@
     });
   }
 
+  /* ---------------- 撸铁猫：贴屏幕右边探头；按广州时间作息，深夜在睡；点一下蹦出来做个动作、说句话 ---------------- */
+  var cat = document.getElementById('cat');
+  if (cat && !cat.hidden) {
+    var peek = cat.querySelector('.cat-peek');
+    var pop = cat.querySelector('.cat-pop');
+    var say = cat.querySelector('.cat-say');
+    var LINES = {
+      coffee: ['早，先喝口咖啡。', '第二杯了，别告诉别人。'],
+      type: ['在写代码。准确说：我说，Claude 写。', '别戳啦，这行马上写完。', '今天又给别人的项目提了个 PR。'],
+      stretch: ['坐久了，伸个懒腰。', '起来动动，AI 们接着干。'],
+      lift: ['再来一组！', '今天练手臂，明天还练手臂。'],
+      sleep: ['呼……（翻了个身）', '嗯？几点了……再睡会儿。', '夜班归 Telegram 桥，我睡了。']
+    };
+
+    /* 广州是 UTC+8、没有夏令时，直接加 8 小时，不依赖访客自己的时区 */
+    var gzHour = function () { return (new Date().getUTCHours() + 8) % 24; };
+    var moodAt = function (h) {
+      if (h < 7) return 'sleep';
+      if (h < 9) return 'coffee';
+      if (h < 12) return 'type';
+      if (h < 14) return 'stretch';
+      if (h < 18) return 'type';
+      if (h < 21) return 'lift';
+      if (h < 23) return 'type';
+      return 'stretch';
+    };
+    var mood = '';
+    var applyMood = function () {
+      var m = moodAt(gzHour());
+      if (m === mood) return;
+      mood = m;
+      cat.setAttribute('data-mood', m);
+      cat.setAttribute('data-state', m === 'sleep' ? 'sleep' : 'awake');
+      if (m !== 'sleep') pop.src = 'assets/cat/pop-' + m + '.webp'; /* 先换好，点的时候不闪 */
+    };
+    applyMood();
+    setInterval(applyMood, 60000);
+
+    var said = {}, talkTimer, popTimer;
+    var talk = function (text) {
+      say.textContent = text;
+      say.classList.add('is-on');
+      clearTimeout(talkTimer);
+      talkTimer = setTimeout(function () { say.classList.remove('is-on'); }, 2700);
+    };
+    peek.addEventListener('click', function () {
+      var lines = LINES[mood];
+      var i = (said[mood] || 0) % lines.length;
+      said[mood] = i + 1;
+      cat.classList.remove('is-squish');
+      void peek.offsetWidth; /* 重新触发挤压回弹 */
+      cat.classList.add('is-squish');
+      clearTimeout(popTimer);
+      if (mood === 'sleep') { /* 半醒：睁眼嘟囔一句，又睡回去 */
+        cat.setAttribute('data-state', 'awake');
+        talk(lines[i]);
+        popTimer = setTimeout(function () { if (mood === 'sleep') cat.setAttribute('data-state', 'sleep'); }, 3000);
+        return;
+      }
+      cat.classList.add('is-popping');
+      talk(lines[i]);
+      popTimer = setTimeout(function () { cat.classList.remove('is-popping'); }, 2800);
+    });
+
+    if (motion) {
+      /* 第一屏画好以后从屏幕外探头滑进来；之后每隔几秒眨眼，十几秒缩回去一下再探出来 */
+      setTimeout(function () { cat.classList.add('is-ready'); }, 900);
+      var idle = function () { return cat.getAttribute('data-state') === 'awake' && !cat.classList.contains('is-popping'); };
+      var blink = function () {
+        setTimeout(function () {
+          if (idle()) {
+            cat.setAttribute('data-blink', '');
+            setTimeout(function () { cat.removeAttribute('data-blink'); }, 150);
+          }
+          blink();
+        }, 2600 + Math.random() * 3600);
+      };
+      var duck = function () {
+        setTimeout(function () {
+          if (idle() && !peek.matches(':hover')) {
+            cat.classList.add('is-ducking');
+            setTimeout(function () { cat.classList.remove('is-ducking'); }, 1300 + Math.random() * 1500);
+          }
+          duck();
+        }, 12000 + Math.random() * 9000);
+      };
+      blink();
+      duck();
+    } else {
+      cat.classList.add('is-ready');
+    }
+  }
+
   /* iOS Safari 要有触摸监听，贴纸按下的 :active 回弹才会出现 */
   document.addEventListener('touchstart', function () {}, { passive: true });
 })();

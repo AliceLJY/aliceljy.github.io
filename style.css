@@ -863,6 +863,125 @@ a { color: inherit; text-decoration: none; }
 /* 公开仓库数读不到时的兜底注（script.js 加） */
 .stat-asof { font-size: 0.68rem; line-height: 1.3; color: var(--text-soft); opacity: 0.85; }
 
+/* ============ 撸铁猫（2026-12-10）：贴屏幕右边探头，按广州时间作息，点它会蹦出来 ============ */
+/* 平时只露 --peek 宽（电脑 46px、手机 34px）：屏幕右边这一条里只有页边距、卡片边框和内边距
+   （电脑到内容 50.5px、手机 38.5px），没有能点的东西。蹦出来的整只猫和气泡 pointer-events: none，
+   挡不住下面的链接。头部脚本开了动效时先藏在屏幕外，script.js 准备好再滑进来。 */
+.cat {
+  --peek: 46px;
+  --cat-h: 120px;
+  --cat-bottom: calc(16vh + env(safe-area-inset-bottom, 0px));
+}
+.cat-peek {
+  position: fixed;
+  right: 0;
+  bottom: var(--cat-bottom);
+  z-index: 40;
+  width: var(--peek);
+  height: var(--cat-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: width 0.3s cubic-bezier(.34, 1.56, .64, 1);
+}
+.cat-peek img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: auto;
+  height: var(--cat-h);
+  max-width: none;
+  transform-origin: 100% 100%;
+  transition: transform 0.55s cubic-bezier(.34, 1.56, .64, 1), opacity 0.08s linear;
+}
+.cat-peek .cat-shut { opacity: 0; }
+.cat[data-blink] .cat-open, .cat[data-state="sleep"] .cat-open { opacity: 0; }
+.cat[data-blink] .cat-shut, .cat[data-state="sleep"] .cat-shut { opacity: 1; }
+.cat[data-state="sleep"] .cat-peek img { transform: translateY(5px) rotate(-5deg); }
+.js-motion .cat:not(.is-ready) .cat-peek img,
+.cat.is-ducking .cat-peek img,
+.cat.is-popping .cat-peek img { transform: translateX(105%); } /* 按图片自身宽度移出：悬停时框变宽也藏得住 */
+.cat.is-squish .cat-peek img { animation: cat-squish 0.45s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes cat-squish {
+  0% { transform: scale(1.14, 0.84); }
+  45% { transform: scale(0.94, 1.07); }
+  100% { transform: none; }
+}
+@media (hover: hover) {
+  .cat-peek:hover { width: calc(var(--peek) + 20px); }
+}
+.cat-peek:focus-visible { outline: 3px solid var(--c-orange); outline-offset: -3px; }
+
+.cat-pop {
+  position: fixed;
+  right: 4px;
+  bottom: var(--cat-bottom);
+  z-index: 39;
+  width: var(--cat-h);
+  height: var(--cat-h);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(calc(100% + 12px)) scale(0.7);
+  transform-origin: 100% 100%;
+  transition: transform 0.5s cubic-bezier(.34, 1.56, .64, 1), opacity 0.2s ease;
+}
+.cat.is-popping .cat-pop { opacity: 1; transform: none; }
+
+.cat-say {
+  position: fixed;
+  right: calc(var(--peek) + 12px);
+  bottom: calc(var(--cat-bottom) + var(--cat-h) * 0.55);
+  z-index: 41;
+  max-width: 210px;
+  padding: 7px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 12px 15px 11px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 3px 3px 0 var(--c-pink);
+  font-family: var(--font-hand);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.45;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transform-origin: 100% 100%;
+  transition: opacity 0.2s ease, transform 0.35s cubic-bezier(.34, 1.56, .64, 1);
+}
+.cat.is-popping .cat-say { right: calc(var(--cat-h) + 8px); }
+.cat-say.is-on { opacity: 1; transform: none; }
+
+.cat-z {
+  position: fixed;
+  right: calc(var(--peek) - 26px); /* z 也只在屏幕右边那条安全带里飘 */
+  bottom: calc(var(--cat-bottom) + var(--cat-h) - 20px);
+  z-index: 41;
+  display: none;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  font-family: var(--font-hand);
+  font-weight: 800;
+  color: var(--c-purple);
+}
+.cat[data-state="sleep"] .cat-z { display: block; }
+.cat-z i { position: absolute; right: 0; bottom: 0; font-style: normal; opacity: 0; animation: cat-z 2.7s ease-out infinite; }
+.cat-z i:nth-child(2) { animation-delay: 0.9s; font-size: 1.15em; }
+.cat-z i:nth-child(3) { animation-delay: 1.8s; font-size: 1.3em; }
+@keyframes cat-z {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-8px, -34px); } /* 贴着屏幕边往上飘，不飘到贴纸上 */
+}
+
+@media (max-width: 680px) { .cat { --peek: 34px; --cat-h: 96px; --cat-bottom: calc(14vh + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 680px) { .cat-say { max-width: 168px; font-size: 0.84rem; } }
+@media print { .cat { display: none; } }
+
 /* ============ 响应式 ============ */
 @media (max-width: 1080px) {
   .profile { grid-template-columns: auto minmax(0, 1fr); }
@@ -944,5 +1063,9 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
+  /* 猫静止但还在；睡觉时的 z 摆成定格 */
+  .cat-z i { opacity: 0.85; }
+  .cat-z i:nth-child(2) { transform: translate(-4px, -14px); }
+  .cat-z i:nth-child(3) { transform: translate(-8px, -30px); }
   .card:hover, .profile:hover .avatar, .theme-toggle:hover { transform: none; }
 }
