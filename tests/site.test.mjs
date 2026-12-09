@@ -36,3 +36,25 @@ test('theme restoration only runs in the early inline script', () => {
   assert.doesNotMatch(script, /localStorage\.getItem\('theme'\)/u);
   assert.match(script, /localStorage\.setItem\('theme', next\)/u);
 });
+
+// On phones (max-width: 680px) the cards are re-ordered with `order`. A card with no order gets 0 and jumps
+// above the profile card (2026-12-09: the new videos card did exactly that). Every direct child of <main> must
+// have an order rule inside that breakpoint.
+test('every main card has a phone order', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const start = css.indexOf('@media (max-width: 680px) {\n'); // the multi-line phone block, not the one-liners
+  assert.ok(start >= 0, 'phone breakpoint block not found');
+  let depth = 0, end = start;
+  for (let i = css.indexOf('{', start); i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}' && --depth === 0) { end = i; break; }
+  }
+  const phone = css.slice(start, end);
+  const ordered = new Set([...phone.matchAll(/\.([a-z][\w-]*)\s*\{[^}]*\border\s*:/g)].map((m) => m[1]));
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  const cards = [...main.matchAll(/\n {4}<(?:section|aside|div)\s+class="([^"]+)"/g)].map((m) => m[1].split(/\s+/));
+  assert.ok(cards.length >= 5, `found only ${cards.length} cards`);
+  for (const classes of cards) {
+    assert.ok(classes.some((c) => ordered.has(c)), `card "${classes.join(' ')}" has no order in the phone breakpoint`);
+  }
+});
