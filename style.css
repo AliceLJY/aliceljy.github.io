@@ -671,6 +671,12 @@ a { color: inherit; text-decoration: none; }
   color: var(--text-soft);
 }
 
+.mp-picks a {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.mp-picks a:hover { color: var(--ink); }
+
 .mp-picks li::before {
   content: "✦";
   color: var(--c-pink);
