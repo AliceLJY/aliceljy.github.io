@@ -31,8 +31,15 @@
       var t = localStorage.getItem('theme');
       if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
     } catch (e) {}
+    /* 动效开关（2026-12-10）：系统没要求减少动态才开；script.js 2.5 秒内没跑起来就关掉，内容全部直接显示 */
+    try {
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('js-motion');
+        setTimeout(function () { if (!window.__siteAlive) document.documentElement.classList.remove('js-motion'); }, 2500);
+      }
+    } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=20261209d" />
+  <link rel="stylesheet" href="style.css?v=20261210a" />
 
   <script type="application/ld+json">
   {
@@ -56,7 +63,7 @@
     <div class="banner-text">
       <h1>小试AI · 一个非程序员的 AI 实践</h1>
       <p>医学的循证 × 文化的表达 × 工程的系统——和 AI 搭伙，把方法沉淀为资产。</p>
-      <p class="banner-can"><b>我能做的：</b>搭多 AI 协作的工作流和共享记忆，把文化题材做成能玩的小作品，把读过、踩过的理成别人也能用的做法。</p>
+      <p class="banner-can"><b data-mark="underline">我能做的：</b>搭多 AI 协作的工作流和共享记忆，把文化题材做成能玩的小作品，把读过、踩过的理成别人也能用的做法。</p>
     </div>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式">
       <span class="icon-sun" aria-hidden="true">☀️</span>
@@ -102,9 +109,10 @@
       </blockquote>
 
       <div class="stats">
-        <div class="stat"><strong>248</strong><span>部 AI 原创短片</span></div>
+        <div class="stat"><strong data-mark="circle">248</strong><span>部 AI 原创短片</span></div>
         <div class="stat"><strong>104</strong><span>PR 合进别人的项目</span></div>
-        <div class="stat"><strong id="public-repo-count" aria-live="polite">—</strong><span>公开仓库</span></div>
+        <!-- 接口失败（不登录每 IP 每小时 60 次）时显示 data-fallback，并标「截至 data-asof」；刷数字时一起改 -->
+        <div class="stat"><strong id="public-repo-count" aria-live="polite" data-fallback="46" data-asof="2026-12-10">—</strong><span>公开仓库</span></div>
         <div class="stat"><strong>12</strong><span>PR 涉及仓库</span></div>
       </div>
       <p class="stats-note">短片与 PR 数截至 2026-12-09（短片为 9 月下旬起两个半月），PR 只算合进别人公开项目的，自己仓库的不算（和 GitHub 个人页同一口径）；公开仓库数实时读取 GitHub（不含 fork）。</p>
@@ -124,7 +132,7 @@
     <section class="card mypart">
       <h2 class="card-title">和 AI 搭伙，我做的那部分</h2>
       <blockquote class="mypart-lead">
-        <p class="lead-big">把临床思维，带进和 AI 的协作。</p>
+        <p class="lead-big">把<span data-mark="underline">临床思维</span>，带进和 AI 的协作。</p>
         <p class="lead-small">病人不会照着教科书生病，所以要多听、多感受、多问，经验是这样攒出来的。和 AI 搭伙也一样：做得对不对是一回事，起不起作用是另一回事。动手的是 AI，下面这些判断和取舍是我的。</p>
       </blockquote>
       <ul class="mypart-list">
@@ -385,6 +393,6 @@
 
 </div>
 
-<script src="script.js"></script>
+<script src="script.js?v=20261210a"></script>
 </body>
 </html>

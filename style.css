@@ -106,9 +106,11 @@ a { color: inherit; text-decoration: none; }
   transition: background 0.3s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: var(--sticker-hover);
+@media (hover: hover) {
+  .card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--sticker-hover);
+  }
 }
 
 .profile  { --accent: var(--c-orange); }
@@ -129,6 +131,8 @@ a { color: inherit; text-decoration: none; }
   gap: 10px;
   /* 荧光笔划过的底线 */
   background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) var(--hl-alpha), transparent) 58%, color-mix(in srgb, var(--accent) var(--hl-alpha), transparent) 92%, transparent 92%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   padding: 0 4px;
 }
 
@@ -197,7 +201,7 @@ a { color: inherit; text-decoration: none; }
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.theme-toggle:hover { transform: rotate(-6deg) scale(1.06); }
+@media (hover: hover) { .theme-toggle:hover { transform: rotate(-6deg) scale(1.06); } }
 .theme-toggle:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 
 .theme-toggle .icon-moon { display: none; }
@@ -250,7 +254,7 @@ a { color: inherit; text-decoration: none; }
   transition: transform 0.25s ease;
 }
 
-.profile:hover .avatar { transform: rotate(2deg) scale(1.03); }
+@media (hover: hover) { .profile:hover .avatar { transform: rotate(2deg) scale(1.03); } }
 
 .name {
   margin-top: 20px;
@@ -314,7 +318,7 @@ a { color: inherit; text-decoration: none; }
 .socials li:nth-child(5) b { background: var(--c-blue); color: #fff; }
 .socials li:nth-child(6) b { background: var(--c-purple); color: #fff; }
 .socials li:nth-child(7) b { background: color-mix(in srgb, var(--c-pink) 45%, #fff); }
-.socials a:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+@media (hover: hover) { .socials a:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); } }
 
 .bio {
   list-style: none;
@@ -404,9 +408,11 @@ a { color: inherit; text-decoration: none; }
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.btn-github:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 var(--c-orange);
+@media (hover: hover) {
+  .btn-github:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--c-orange);
+  }
 }
 
 .btn-row {
@@ -430,12 +436,12 @@ a { color: inherit; text-decoration: none; }
   box-shadow: 4px 4px 0 var(--c-lime);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.btn-play:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--c-lime); }
+@media (hover: hover) { .btn-play:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--c-lime); } }
 .btn-office {
   background: color-mix(in srgb, var(--c-blue) 22%, var(--card));
   box-shadow: 4px 4px 0 var(--c-blue);
 }
-.btn-office:hover { box-shadow: 6px 6px 0 var(--c-blue); }
+@media (hover: hover) { .btn-office:hover { box-shadow: 6px 6px 0 var(--c-blue); } }
 @media (max-width: 680px) { .btn-row { grid-template-columns: 1fr; } }
 
 /* ============ 时间线 ============ */
@@ -576,10 +582,12 @@ a { color: inherit; text-decoration: none; }
   transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.oss-list a:hover, .proj-list a:hover {
-  background: color-mix(in srgb, var(--accent) 14%, var(--card-soft));
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 var(--accent);
+@media (hover: hover) {
+  .oss-list a:hover, .proj-list a:hover {
+    background: color-mix(in srgb, var(--accent) 14%, var(--card-soft));
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--accent);
+  }
 }
 
 .oss-name, .proj-name {
@@ -784,7 +792,7 @@ a { color: inherit; text-decoration: none; }
   background: var(--card-soft);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.vid-grid a:hover img { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--tone); }
+@media (hover: hover) { .vid-grid a:hover img { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--tone); } }
 .vid-title { font-family: var(--font-hand); font-weight: 800; font-size: 1rem; margin-top: 4px; }
 .vid-desc { font-size: 0.82rem; color: var(--text-soft); line-height: 1.5; }
 .vid-platforms { margin-top: 18px; }
@@ -793,6 +801,67 @@ a { color: inherit; text-decoration: none; }
 .mp-slim .qrcode { width: 92px; height: 92px; box-shadow: 3px 3px 0 var(--c-pink); }
 .mp-slim .mp-slogan { font-size: 0.95rem; }
 .mp-slim .mp-picks { border: none; padding: 0; margin-top: 6px; gap: 4px; }
+
+/* ============ 动效（2026-12-10）：一页一招「马克笔现场标注」＋三个安静的辅助效果 ============ */
+/* 规矩：只在 html.js-motion 下才藏东西（头部脚本加，script.js 2.5 秒没跑起来自动撤掉）；
+   系统要求减少动态时头部脚本不加它，什么都不藏、不动，标注直接画好。 */
+
+/* 1. 签名技法：手绘圈注。script.js 给 [data-mark] 生成带抖动的马克笔线，滚到时依次画出；
+      卡片标题底下那道荧光笔也跟着卡片进场，从左往右一笔刷过去。 */
+[data-mark] { position: relative; white-space: nowrap; }
+.stat strong[data-mark] { align-self: flex-start; }
+.banner-can [data-mark] { --mark: var(--c-orange); }
+.stat [data-mark] { --mark: var(--c-pink); }
+.lead-big [data-mark] { --mark: var(--c-orange); }
+.rough { position: absolute; overflow: visible; pointer-events: none; }
+.rough path {
+  fill: none;
+  stroke: var(--mark, var(--accent));
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.92;
+  transition: stroke-dashoffset 0.75s cubic-bezier(.45, .05, .35, 1);
+}
+.js-motion .card-title { background-size: 0% 100%; }
+.js-motion .is-in .card-title {
+  background-size: 100% 100%;
+  transition: background-size 0.8s cubic-bezier(.22, 1, .36, 1) 0.3s;
+}
+
+/* 2. 卡片滚到时轻轻进场：上移 22px 淡入，卡里的小格每格晚 60ms 跟上。第一屏的卡不藏（script.js 判断）。 */
+.js-motion .reveal { opacity: 0; translate: 0 22px; }
+.js-motion .reveal.is-in {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.6s ease, translate 0.9s cubic-bezier(.16, 1, .3, 1), background 0.3s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.js-motion .reveal :is(.mypart-list, .vid-grid, .timeline, .oss-list, .proj-list) > li { opacity: 0; translate: 0 12px; }
+.js-motion .reveal.is-in :is(.mypart-list, .vid-grid, .timeline, .oss-list, .proj-list) > li {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.5s ease, translate 0.7s cubic-bezier(.16, 1, .3, 1);
+  transition-delay: calc(0.15s + var(--i, 0) * 60ms);
+}
+
+/* 3. 贴纸按钮按下去陷进投影里，松手带一点过冲弹回来（触屏也有：script.js 挂了 touchstart 让 iOS 认 :active） */
+.socials a, .btn-github, .btn-play, .oss-list a, .proj-list a, .more-link, .theme-toggle {
+  transition: transform 0.42s cubic-bezier(.34, 1.8, .5, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+.socials a:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); transition-duration: 0.06s; }
+.btn-github:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--c-orange); transition-duration: 0.06s; }
+.btn-play:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--c-lime); transition-duration: 0.06s; }
+.btn-office:active { box-shadow: 1px 1px 0 var(--c-blue); }
+.oss-list a:active, .proj-list a:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--accent); transition-duration: 0.06s; }
+.more-link:active { transform: translateY(2px) scale(0.99); transition-duration: 0.06s; }
+.theme-toggle:active { transition-duration: 0.06s; }
+
+/* 4. 深浅色切换：新画面从按钮处圆形扩散开（script.js 走 View Transitions；不支持的浏览器直接切） */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.vt-running, .vt-running * { transition: none !important; }
+
+/* 公开仓库数读不到时的兜底注（script.js 加） */
+.stat-asof { font-size: 0.68rem; line-height: 1.3; color: var(--text-soft); opacity: 0.85; }
 
 /* ============ 响应式 ============ */
 @media (max-width: 1080px) {
@@ -807,8 +876,17 @@ a { color: inherit; text-decoration: none; }
   .page { padding: 12px 16px 4px; }
 
   .grid { gap: 18px; }
-  .profile { grid-template-columns: 1fr; }
-  .profile-main .name { margin-top: 18px; }
+  /* 375×812 第一屏要装下全部「找到我」（11-03 的规矩；12-09 加到 7 颗后底边到了 922）：
+     头像挪到名字左边，简介和贴纸收紧一点（2026-12-10） */
+  .profile { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  .profile-main { display: contents; }
+  .profile .avatar { grid-column: 1; grid-row: 1 / span 2; }
+  .profile-main .name { grid-column: 2; margin-top: 0; line-height: 1.25; align-self: end; }
+  .profile .pills { grid-column: 2; align-self: start; margin-top: 8px; gap: 6px 8px; }
+  .profile .bio, .profile .socials, .profile-side { grid-column: 1 / -1; }
+  .profile .bio { margin-top: 14px; gap: 4px; }
+  .profile .socials { gap: 6px; margin-top: 12px; }
+  .profile .socials a, .profile .socials span { padding: 3px 9px; gap: 4px; }
   .profile-side { margin-top: 18px; }
   .timeline { grid-template-columns: 1fr; gap: 0; }
   .timeline::before { display: block; }
@@ -846,7 +924,7 @@ a { color: inherit; text-decoration: none; }
   .card { padding: 20px; box-shadow: 4px 4px 0 var(--ink); }
   .card:hover { transform: none; box-shadow: 4px 4px 0 var(--ink); }
 
-  .avatar { width: 108px; height: 108px; }
+  .avatar { width: 92px; height: 92px; }
 
   .mp-flow { flex-direction: column; align-items: flex-start; }
   .vid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -864,6 +942,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
   .card:hover, .profile:hover .avatar, .theme-toggle:hover { transform: none; }
 }

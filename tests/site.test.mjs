@@ -58,3 +58,34 @@ test('every main card has a phone order', () => {
     assert.ok(classes.some((c) => ordered.has(c)), `card "${classes.join(' ')}" has no order in the phone breakpoint`);
   }
 });
+
+// 2026-12-10: when the unauthenticated GitHub API is out of quota (60 an hour per IP) the card used to show "—".
+// Now it falls back to a dated number written into the HTML.
+test('public repository count falls back to a dated number, never "—"', () => {
+  const tag = html.match(/<strong id="public-repo-count"[^>]*>/u)?.[0] ?? '';
+  assert.match(tag, /data-fallback="\d+"/u);
+  assert.match(tag, /data-asof="\d{4}-\d{2}-\d{2}"/u);
+  assert.match(script, /\.catch\(showFallback\)/u);
+  assert.match(script, /'截至 ' \+ d/u);
+  assert.doesNotMatch(script, /textContent = '—'/u);
+});
+
+// Motion is opt-in: the head script only turns it on when reduced motion is not requested, and turns it off again
+// if script.js has not started within 2.5 s, so a blocked or broken script can never leave cards hidden.
+test('motion switch respects reduced motion and has a failsafe', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.ok(/matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\)/u.test(html), 'head script must check reduced motion');
+  assert.ok(/classList\.remove\('js-motion'\)/u.test(html), 'head script must have the 2.5 s failsafe');
+  assert.match(script, /window\.__siteAlive = true/u);
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /transition: none !important; animation: none !important;/u);
+  // anything hidden for a reveal must be scoped under .js-motion
+  for (const m of css.matchAll(/^([^{}\n]+)\{[^}]*opacity:\s*0[;\s]/gmu)) {
+    assert.match(m[1], /\.js-motion/u, `"${m[1].trim()}" hides content without the .js-motion switch`);
+  }
+});
+
+test('CSS and JS carry a cache-busting version', () => {
+  assert.match(html, /href="style\.css\?v=\d{8}[a-z]?"/u);
+  assert.match(html, /src="script\.js\?v=\d{8}[a-z]?"/u);
+});

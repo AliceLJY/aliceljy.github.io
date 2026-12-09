@@ -1,8 +1,12 @@
 (function () {
+  window.__siteAlive = true; // index.html 头部的兜底计时器看这个：没跑起来就把动效开关关掉
   var root = document.documentElement;
   var toggle = document.getElementById('theme-toggle');
   var repoCount = document.getElementById('public-repo-count');
+  var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var motion = root.classList.contains('js-motion') && !reduced;
 
+  /* ---------------- 深浅色切换：从按钮处圆形扩散（View Transitions；不支持或减少动态时直接切） ---------------- */
   function currentTheme() {
     var attr = root.getAttribute('data-theme');
     if (attr) return attr;
@@ -15,38 +19,206 @@
     toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
   }
 
-  toggle.addEventListener('click', function () {
-    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+  function applyTheme(next) {
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) { /* 忽略 */ }
     syncLabel();
+  }
+
+  toggle.addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    if (reduced || typeof document.startViewTransition !== 'function') { applyTheme(next); return; }
+    var r = toggle.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.classList.add('vt-running');
+    var vt = document.startViewTransition(function () { applyTheme(next); });
+    vt.ready.then(function () {
+      root.animate(
+        { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(function () { /* 动画起不来就当直接切了 */ });
+    vt.finished.then(done, done);
+    function done() { root.classList.remove('vt-running'); }
   });
 
   syncLabel();
 
-  if (repoCount && typeof fetch === 'function') {
-    /* 公开仓库数：按仓库列表数非 fork 的，与 GitHub 首页口径一致（users 接口的 public_repos 会把 fork 算进去） */
-    var countOwnRepos = function (page, acc) {
-      return fetch('https://api.github.com/users/AliceLJY/repos?type=owner&per_page=100&page=' + page, {
-        headers: { Accept: 'application/vnd.github+json' }
-      })
-        .then(function (response) {
-          if (!response.ok) throw new Error('GitHub API ' + response.status);
-          return response.json();
-        })
-        .then(function (repos) {
-          if (!Array.isArray(repos)) throw new Error('GitHub API shape');
-          var next = acc + repos.filter(function (r) { return !r.fork; }).length;
-          return repos.length === 100 && page < 5 ? countOwnRepos(page + 1, next) : next;
-        });
+  /* ---------------- 公开仓库数：实时读 GitHub；失败时显示兜底数并标「截至 日期」，不再显示「—」 ---------------- */
+  if (repoCount) {
+    var showFallback = function () {
+      var n = repoCount.getAttribute('data-fallback');
+      var d = repoCount.getAttribute('data-asof');
+      try { /* 这台设备上次读到的数比写死的新，就用它 */
+        var c = JSON.parse(localStorage.getItem('repoCount') || 'null');
+        if (c && c.n > 0 && typeof c.d === 'string' && c.d > d) { n = c.n; d = c.d; }
+      } catch (e) { /* 忽略 */ }
+      repoCount.textContent = String(n);
+      repoCount.title = 'GitHub 暂时没返回实时数，这是 ' + d + ' 的数';
+      var note = document.createElement('small');
+      note.className = 'stat-asof';
+      note.textContent = '截至 ' + d;
+      repoCount.parentNode.appendChild(note);
     };
-    countOwnRepos(1, 0)
-      .then(function (count) {
-        repoCount.textContent = String(count);
-      })
-      .catch(function () {
-        repoCount.textContent = '—';
-        repoCount.title = 'GitHub 暂时未返回公开仓库数';
-      });
+    if (typeof fetch !== 'function') {
+      showFallback();
+    } else {
+      /* 按仓库列表数非 fork 的，与 GitHub 首页口径一致（users 接口的 public_repos 会把 fork 算进去） */
+      var countOwnRepos = function (page, acc) {
+        return fetch('https://api.github.com/users/AliceLJY/repos?type=owner&per_page=100&page=' + page, {
+          headers: { Accept: 'application/vnd.github+json' }
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error('GitHub API ' + response.status);
+            return response.json();
+          })
+          .then(function (repos) {
+            if (!Array.isArray(repos)) throw new Error('GitHub API shape');
+            var next = acc + repos.filter(function (r) { return !r.fork; }).length;
+            return repos.length === 100 && page < 5 ? countOwnRepos(page + 1, next) : next;
+          });
+      };
+      countOwnRepos(1, 0)
+        .then(function (count) {
+          if (!(count > 0)) throw new Error('GitHub API empty');
+          repoCount.textContent = String(count);
+          try { localStorage.setItem('repoCount', JSON.stringify({ n: count, d: new Date().toISOString().slice(0, 10) })); } catch (e) { /* 忽略 */ }
+        })
+        .catch(showFallback);
+    }
   }
+
+  /* ---------------- 签名技法：手绘圈注 ----------------
+     [data-mark="circle|underline"] 的字旁边生成一笔带抖动的马克笔线，滚到时按顺序画出。
+     抖动用固定种子，每次打开同一个样子；脚本不跑时什么都不画，文字照常。 */
+  var marks = [].slice.call(document.querySelectorAll('[data-mark]'));
+  var PAD = 16;
+
+  function rng(seed) {
+    return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  }
+
+  function curve(pts) { /* Catmull-Rom 转三次贝塞尔，笔画顺滑 */
+    var d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) +
+        ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) +
+        ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    return d;
+  }
+
+  function strokes(kind, w, h, rand) {
+    var out = [];
+    if (kind === 'circle') { /* 一圈多一点，起笔在左上，略微螺旋，像随手圈的 */
+      var cx = PAD + w / 2, cy = PAD + h / 2, rx = w / 2 + 8, ry = h * 0.34 + 4, n = 36, turn = 1.12; /* 行高比字形高，按字形收紧 */
+      var a0 = Math.PI * (1.05 + rand() * 0.2), pts = [];
+      for (var i = 0; i <= n; i++) {
+        var k = i / n, a = a0 + k * turn * Math.PI * 2, j = 1 + (rand() - 0.5) * 0.07 + k * 0.06;
+        pts.push([cx + Math.cos(a) * rx * j, cy + Math.sin(a) * ry * j]);
+      }
+      out.push(curve(pts));
+    } else { /* 下划线：去一笔、回一笔，中间微微下垂 */
+      for (var s = 0; s < 2; s++) {
+        var y = PAD + h + 1 + s * 5, x0 = PAD - 4 + rand() * 4, x1 = PAD + w + 2 - rand() * 6, line = [];
+        for (var m = 0; m <= 6; m++) {
+          var t = m / 6, x = s ? x1 - (x1 - x0 - 6) * t : x0 + (x1 - x0) * t;
+          line.push([x, y + Math.sin(t * Math.PI) * (s ? -1.5 : 2) + (rand() - 0.5) * 1.6]);
+        }
+        out.push(curve(line));
+      }
+    }
+    return out;
+  }
+
+  function build(el, idx, drawn) {
+    var old = el.querySelector(':scope > .rough');
+    if (old) old.remove();
+    var w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return null;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'rough');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', w + PAD * 2);
+    svg.setAttribute('height', h + PAD * 2);
+    svg.style.left = svg.style.top = -PAD + 'px';
+    var paths = strokes(el.getAttribute('data-mark'), w, h, rng(idx * 7919 + 17)).map(function (d, i) {
+      var p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+      if (!drawn) {
+        var len = Math.ceil(p.getTotalLength()) + 2;
+        p.style.strokeDasharray = len + ' ' + len;
+        p.style.strokeDashoffset = String(len);
+        p.style.transitionDelay = (i * 0.45) + 's';
+      }
+      return p;
+    });
+    el.appendChild(svg);
+    return paths;
+  }
+
+  function draw(paths) {
+    paths.forEach(function (p) { p.style.strokeDashoffset = '0'; });
+  }
+
+  var isDrawn = marks.map(function () { return !motion; });
+  var built = marks.map(function (el, i) { return build(el, i, isDrawn[i]); });
+  function drawAt(i) { isDrawn[i] = true; if (built[i]) draw(built[i]); }
+
+  if (motion && 'IntersectionObserver' in window) {
+    var queue = 0;
+    var markIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        markIO.unobserve(e.target);
+        var i = marks.indexOf(e.target);
+        queue++; /* 同时进屏的几处依次画，间隔 0.55 秒；先等卡片和标题笔刷落定 */
+        setTimeout(function () { drawAt(i); queue--; }, 450 + (queue - 1) * 550);
+      });
+    }, { threshold: 1, rootMargin: '0px 0px -10% 0px' });
+    marks.forEach(function (el) { markIO.observe(el); });
+  } else {
+    marks.forEach(function (el, i) { drawAt(i); });
+  }
+
+  var resizeTimer;
+  window.addEventListener('resize', function () { /* 宽度变了重新量，直接给画好的终态 */
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      marks.forEach(function (el, i) { built[i] = build(el, i, isDrawn[i]); }); /* 还没轮到画的，留给滚动去画 */
+    }, 160);
+  });
+
+  /* ---------------- 卡片滚到时轻轻进场（第一屏的不藏；卡内小格依次跟上） ---------------- */
+  if (motion && 'IntersectionObserver' in window) {
+    var cards = [].slice.call(document.querySelectorAll('main .card'));
+    var cardIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('is-in');
+        cardIO.unobserve(e.target);
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+    cards.forEach(function (card) {
+      [].slice.call(card.querySelectorAll('.mypart-list > li, .vid-grid > li, .timeline > li, .oss-list > li, .proj-list > li'))
+        .forEach(function (li, i) { li.style.setProperty('--i', String(i)); });
+      if (card.getBoundingClientRect().top < window.innerHeight * 0.94) {
+        card.classList.add('is-in');
+      } else {
+        card.classList.add('reveal');
+        cardIO.observe(card);
+      }
+    });
+    window.addEventListener('beforeprint', function () {
+      cards.forEach(function (c) { c.classList.add('is-in'); });
+      marks.forEach(function (el, i) { drawAt(i); });
+    });
+  }
+
+  /* iOS Safari 要有触摸监听，贴纸按下的 :active 回弹才会出现 */
+  document.addEventListener('touchstart', function () {}, { passive: true });
 })();
