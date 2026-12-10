@@ -928,6 +928,69 @@ a { color: inherit; text-decoration: none; }
 .toy-track a:focus-visible { outline: 3px solid var(--c-orange); outline-offset: 2px; }
 @media (max-width: 680px) { .toy-track a { width: 116px; } }
 
+/* ============ 古早飘窗（2026-12-10）：小游戏封面在屏幕里飘、碰边反弹，点它进游戏 ============ */
+/* 位置全由 script.js 的 transform 管（left/top 固定 0）；默认 hidden。z-index 比猫低，从猫那儿飘过时猫在上面。 */
+.flyer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 36;
+  width: 176px;
+  will-change: transform;
+}
+.flyer[hidden] { display: none; }
+.flyer-link {
+  position: relative;
+  display: block;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 10px 13px 9px;
+  overflow: hidden;
+  background: var(--card-soft);
+  box-shadow: 4px 4px 0 var(--c-pink);
+}
+.flyer-link img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.flyer-name {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flyer-close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--c-yellow);
+  color: #1f1b17;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.flyer-close::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; } /* 手指的命中区再大一圈 */
+.flyer-link:focus-visible, .flyer-close:focus-visible { outline: 3px solid var(--c-orange); outline-offset: 2px; }
+.flyer.is-flip .flyer-link { animation: flyer-flip 0.36s ease-in-out; }
+@keyframes flyer-flip { 50% { transform: scaleX(0.05); } }
+@media (max-width: 680px) { .flyer { width: 128px; } }
+@media print { .flyer { display: none; } }
+
 /* ============ 撸铁猫（2026-12-10）：贴屏幕右边探头，按广州时间作息，点它会蹦出来 ============ */
 /* 平时只露 --peek 宽（电脑 46px、手机 34px）：屏幕右边这一条里只有页边距、卡片边框和内边距
    （电脑到内容 50.5px、手机 38.5px），没有能点的东西。蹦出来的整只猫和气泡 pointer-events: none，
@@ -1128,6 +1191,7 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
+  .flyer { display: none !important; } /* 飘窗不出现，个人卡底下的飘带就是静止版 */
   /* 猫静止但还在；睡觉时的 z 摆成定格 */
   .cat-z i { opacity: 0.85; }
   .cat-z i:nth-child(2) { transform: translate(-4px, -14px); }

@@ -39,7 +39,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=20261210c" />
+  <link rel="stylesheet" href="style.css?v=20261210d" />
 
   <script type="application/ld+json">
   {
@@ -422,6 +422,14 @@
   <span class="cat-z" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>
 </div>
 
-<script src="script.js?v=20261210c"></script>
+<!-- 古早飘窗（2026-12-10，Alice：「我要的是那种古早页面有一个图片飞过来，一点进去就是网站的那种」）：
+     随机一个小游戏封面在屏幕里慢慢飘、碰边反弹，点它新开标签进游戏；× 关掉后这次浏览不再出现。
+     默认 hidden：脚本不跑、系统要求减少动态时都不出现。名单和玩具架飘带共用（script.js） -->
+<div class="flyer" id="flyer" hidden>
+  <a class="flyer-link" href="https://aliceljy.github.io/playground/" target="_blank" rel="noopener"><img alt="" width="640" height="480" decoding="async" /><span class="flyer-name"></span></a>
+  <button class="flyer-close" type="button" aria-label="关掉飘窗">×</button>
+</div>
+
+<script src="script.js?v=20261210d"></script>
 </body>
 </html>

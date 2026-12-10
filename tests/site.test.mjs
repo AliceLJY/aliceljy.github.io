@@ -141,9 +141,22 @@ test('the toy-shelf strip reads the live game list and has a fallback', () => {
   assert.ok(games.length >= 4, `fallback list has only ${games.length} games`);
   for (const [, href, cover] of games) assert.ok(href.endsWith(`/${cover}/`), `${href} does not match cover ${cover}`);
   assert.match(script, /section\[data-key="games"\] a\.card/u);       // live list = the games shelf of the playground home page
-  assert.match(script, /build\(fallback, 'fallback'\)/u);              // any failure falls back to the list above
+  assert.match(script, /return \{ list: fallback, source: 'fallback' \}/u); // any failure falls back to the list above
   assert.match(script, /if \(!motion \|\| typeof track\.animate !== 'function'/u); // reduced motion: no animation
   // static by default (reduced motion / no script): a still row you can scroll; only script-driven drifting clips it
   assert.match(css, /\.toy-drift \{[^}]*overflow-x: auto;/u);
   assert.match(css, /\.toy-drift\.is-drifting \{[^}]*overflow: hidden;/u);
+});
+
+// 2026-12-10: Alice wanted the old-school floating picture — one game cover drifts around the screen, bounces off
+// the edges, click it to play. It must stay closable, never start without motion, and share the strip's game list.
+test('the retro floating window is closable and only runs with motion', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(html, /<div class="flyer" id="flyer" hidden>/u);                       // no script → never shows
+  assert.match(html, /<button class="flyer-close" type="button" aria-label="[^"]+">×<\/button>/u);
+  assert.match(script, /if \(flyer && motion && !flyerClosed/u);                      // reduced motion → never starts
+  assert.match(script, /sessionStorage\.setItem\('flyer-closed', '1'\)/u);            // closed stays closed this visit
+  assert.match(script, /games\(\)\.then\(launch\)/u);                                 // same list as the strip
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\.flyer \{ display: none !important; \}/u);
 });

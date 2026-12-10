@@ -284,13 +284,19 @@
       picks = shuffle(list).slice(0, PICK);
       lay();
     };
-    var load = function () {
-      var live = typeof fetch !== 'function' ? Promise.reject(new Error('no fetch')) : Promise.race([
-        fetch(PG).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
-        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 3000); })
-      ]).then(readGames).then(function (games) { if (games.length < 4) throw new Error('too few'); return games; });
-      live.then(function (games) { build(games, 'live'); }, function () { build(fallback, 'fallback'); });
+    var gamesP = null;
+    var games = function () { /* 只读一次，飘带和飘窗共用；失败就是写死的那份 */
+      if (!gamesP) {
+        var live = typeof fetch !== 'function' ? Promise.reject(new Error('no fetch')) : Promise.race([
+          fetch(PG).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
+          new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 3000); })
+        ]).then(readGames).then(function (list) { if (list.length < 4) throw new Error('too few'); return list; });
+        gamesP = live.then(function (list) { return { list: list, source: 'live' }; },
+          function () { return { list: fallback, source: 'fallback' }; });
+      }
+      return gamesP;
     };
+    var load = function () { games().then(function (r) { build(r.list, r.source); }); };
 
     /* 碰上就停：鼠标移上去、手指按住（松手 2.5 秒后再飘）、键盘焦点进来；滚出视口也停，省电 */
     drift.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; sync(); } });
@@ -316,6 +322,77 @@
       }, { rootMargin: '300px 0px' }).observe(drift);
     } else {
       load();
+    }
+
+    /* ---------------- 古早飘窗：一个小游戏封面在屏幕里慢慢飘、碰边反弹，点它进游戏 ----------------
+       Alice 12-10：「我要的是那种古早页面有一个图片飞过来，一点进去就是网站的那种」。
+       打开 3 秒后从左边飞进来；电脑约 80px/秒、手机约 50px/秒；鼠标碰上、手指按住（松手 2.5 秒后再飘）、键盘焦点进来都停；
+       每 14 秒翻面换一个游戏；× 关掉后这次浏览不再出现。减少动态时不出现（个人卡底下的飘带就是静止版）。 */
+    var flyer = document.getElementById('flyer');
+    var flyerClosed = false;
+    try { flyerClosed = sessionStorage.getItem('flyer-closed') === '1'; } catch (e) { /* 忽略 */ }
+    if (flyer && motion && !flyerClosed && typeof window.requestAnimationFrame === 'function') {
+      var fLink = flyer.querySelector('.flyer-link'), fImg = flyer.querySelector('img'), fName = flyer.querySelector('.flyer-name');
+      var fx = 0, fy = 0, fvx = 0, fvy = 0, entering = true, fLast = 0, fRaf = 0, fSwap = 0, fRelease = 0;
+      var fHover = false, fHeld = false, fFocus = false, deck = [], at = -1;
+      var stopped = function () { return fHover || fHeld || fFocus; };
+      var showGame = function (g) {
+        fLink.href = g.href; fImg.src = g.cover; fImg.alt = g.name; fName.textContent = g.name;
+        fLink.setAttribute('aria-label', '去玩「' + g.name + '」（新标签页打开）');
+        flyer.setAttribute('data-game', g.href);
+      };
+      var nextGame = function () { at = (at + 1) % deck.length; return deck[at]; };
+      var step = function (t) {
+        var dt = fLast ? Math.min(0.05, (t - fLast) / 1000) : 0;
+        fLast = t;
+        if (!stopped()) {
+          var W = document.documentElement.clientWidth, H = window.innerHeight, w = flyer.offsetWidth, h = flyer.offsetHeight;
+          fx += fvx * dt; fy += fvy * dt;
+          if (entering && fx >= 0) entering = false; /* 先从左边外面飞进来，进了屏幕才开始在左边反弹 */
+          if (!entering && fx < 0) { fx = 0; fvx = Math.abs(fvx); }
+          if (fx > W - w) { fx = Math.max(0, W - w); fvx = -Math.abs(fvx); }
+          if (fy < 0) { fy = 0; fvy = Math.abs(fvy); }
+          if (fy > H - h) { fy = Math.max(0, H - h); fvy = -Math.abs(fvy); }
+          flyer.style.transform = 'translate3d(' + fx.toFixed(1) + 'px,' + fy.toFixed(1) + 'px,0)';
+        }
+        fRaf = requestAnimationFrame(step);
+      };
+      var launch = function (r) {
+        deck = shuffle(r.list);
+        if (!deck.length) return;
+        showGame(nextGame());
+        flyer.setAttribute('data-source', r.source);
+        flyer.hidden = false;
+        var W = document.documentElement.clientWidth, H = window.innerHeight, w = flyer.offsetWidth, h = flyer.offsetHeight;
+        var speed = W <= 680 ? 50 : 80, ang = (20 + Math.random() * 30) * Math.PI / 180;
+        fx = -w;
+        fy = Math.max(0, Math.min(H - h, H * (0.15 + Math.random() * 0.4)));
+        fvx = speed * Math.cos(ang);
+        fvy = speed * Math.sin(ang) * (Math.random() < 0.5 ? -1 : 1);
+        flyer.style.transform = 'translate3d(' + fx + 'px,' + fy + 'px,0)';
+        fRaf = requestAnimationFrame(step);
+        fSwap = setInterval(function () {
+          if (stopped() || deck.length < 2) return;
+          flyer.classList.remove('is-flip');
+          void flyer.offsetWidth;
+          flyer.classList.add('is-flip');
+          setTimeout(function () { if (!stopped()) showGame(nextGame()); }, 180); /* 翻到侧面那一下换图 */
+        }, 14000);
+      };
+      flyer.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') fHover = true; });
+      flyer.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') fHover = false; });
+      flyer.addEventListener('pointerdown', function () { fHeld = true; clearTimeout(fRelease); });
+      var fUp = function () { clearTimeout(fRelease); fRelease = setTimeout(function () { fHeld = false; }, 2500); };
+      flyer.addEventListener('pointerup', fUp);
+      flyer.addEventListener('pointercancel', fUp);
+      flyer.addEventListener('focusin', function () { fFocus = true; });
+      flyer.addEventListener('focusout', function () { fFocus = false; });
+      flyer.querySelector('.flyer-close').addEventListener('click', function () {
+        cancelAnimationFrame(fRaf); clearInterval(fSwap);
+        flyer.hidden = true;
+        try { sessionStorage.setItem('flyer-closed', '1'); } catch (e) { /* 忽略 */ }
+      });
+      setTimeout(function () { games().then(launch); }, 3000);
     }
   }
 
