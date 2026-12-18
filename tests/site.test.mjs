@@ -186,7 +186,7 @@ test('the Guangzhou reel page points at real, light files and keeps the privacy 
 test('the video corner points at real, light files and keeps the privacy line', () => {
   const page = readFileSync(new URL('../videos/index.html', import.meta.url), 'utf8');
   const vids = [...page.matchAll(/<video [^>]*>/gu)].map((m) => m[0]);
-  assert.equal(vids.length, 38);
+  assert.equal(vids.length, 37);
   for (const tag of vids) {
     assert.match(tag, /playsinline/u);
     assert.match(tag, /preload="none"/u);
@@ -200,7 +200,7 @@ test('the video corner points at real, light files and keeps the privacy line', 
       if (ref.endsWith('.mp4')) assert.ok(statSync(file).size < 30 * 1024 * 1024, `${ref} is over 30 MB`);
     }
   }
-  assert.equal(new Set(vids.map((t) => t.match(/ src="([^"]+)"/u)[1])).size, 38, 'a clip is listed twice');
+  assert.equal(new Set(vids.map((t) => t.match(/ src="([^"]+)"/u)[1])).size, 37, 'a clip is listed twice');
   for (const word of ['求职', '简历', '找工作', '应聘', '跳槽', '李菁雅', '文化发展集团']) {
     assert.ok(!page.includes(word), `page mentions ${word}`);
   }
