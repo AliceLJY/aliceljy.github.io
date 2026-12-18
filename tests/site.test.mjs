@@ -160,3 +160,22 @@ test('the retro floating window is closable and only runs with motion', () => {
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(reduced, /\.flyer \{ display: none !important; \}/u);
 });
+
+// 2026-12-18: /guangzhou/ is a forwardable reel of six Guangzhou-themed shorts, meant to be sent around in WeChat.
+// Every clip and poster it points to must exist and stay small enough for a phone on mobile data, and the page
+// must hold the same line as the homepage: no job-hunting words, no real name, no employer.
+test('the Guangzhou reel page points at real, light files and keeps the privacy line', () => {
+  const page = readFileSync(new URL('../guangzhou/index.html', import.meta.url), 'utf8');
+  const refs = [...page.matchAll(/(?:src|poster)="((?:v|p)\/[^"]+)"/gu)].map((m) => m[1]);
+  assert.equal(refs.filter((r) => r.startsWith('v/')).length, 6);
+  assert.equal(refs.filter((r) => r.startsWith('p/')).length, 6);
+  for (const ref of refs) {
+    const file = new URL(`../guangzhou/${ref}`, import.meta.url);
+    assert.ok(existsSync(file), `missing ${ref}`);
+    if (ref.endsWith('.mp4')) assert.ok(readFileSync(file).length < 30 * 1024 * 1024, `${ref} is over 30 MB`);
+  }
+  for (const word of ['求职', '简历', '找工作', '应聘', '跳槽', '李菁雅', '文化发展集团']) {
+    assert.ok(!page.includes(word), `page mentions ${word}`);
+  }
+  assert.match(page, /playsinline/u);
+});
