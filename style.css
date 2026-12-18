@@ -796,6 +796,18 @@ a { color: inherit; text-decoration: none; }
 .vid-title { font-family: var(--font-hand); font-weight: 800; font-size: 1rem; margin-top: 4px; }
 .vid-desc { font-size: 0.82rem; color: var(--text-soft); line-height: 1.5; }
 .vid-platforms { margin-top: 18px; }
+.vid-more { margin: 18px 0 0; }
+.vid-more a {
+  display: inline-block;
+  font-family: var(--font-hand);
+  font-weight: 800;
+  color: var(--text);
+  border: 2px solid var(--ink);
+  border-radius: 14px 11px 15px 12px;
+  box-shadow: 3px 3px 0 var(--c-orange);
+  padding: 6px 14px;
+  text-decoration: none;
+}
 
 .mp-slim { display: flex; gap: 18px; align-items: center; }
 .mp-slim .qrcode { width: 92px; height: 92px; box-shadow: 3px 3px 0 var(--c-pink); }

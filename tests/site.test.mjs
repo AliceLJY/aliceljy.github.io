@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -178,4 +178,35 @@ test('the Guangzhou reel page points at real, light files and keeps the privacy 
     assert.ok(!page.includes(word), `page mentions ${word}`);
   }
   assert.match(page, /playsinline/u);
+});
+
+// 2026-12-18: /videos/ is the video corner — the 38 shorts Alice praised in review, five groups, playable in WeChat.
+// Every clip and poster must exist (its own v/ p/ or reused from /guangzhou/), each clip under 30 MB, none preloaded,
+// the homepage must link to it, and it holds the same privacy line as the rest of the site.
+test('the video corner points at real, light files and keeps the privacy line', () => {
+  const page = readFileSync(new URL('../videos/index.html', import.meta.url), 'utf8');
+  const vids = [...page.matchAll(/<video [^>]*>/gu)].map((m) => m[0]);
+  assert.equal(vids.length, 38);
+  for (const tag of vids) {
+    assert.match(tag, /playsinline/u);
+    assert.match(tag, /preload="none"/u);
+    const src = tag.match(/ src="([^"]+)"/u)?.[1];
+    const poster = tag.match(/ poster="([^"]+)"/u)?.[1];
+    assert.ok(src && poster, `video without src or poster: ${tag}`);
+    for (const ref of [src, poster]) {
+      assert.match(ref, /^(?:v|p|\.\.\/guangzhou\/[vp])\/[\w-]+\.(?:mp4|jpg)$/u, `odd path ${ref}`);
+      const file = new URL(`../videos/${ref}`, import.meta.url);
+      assert.ok(existsSync(file), `missing ${ref}`);
+      if (ref.endsWith('.mp4')) assert.ok(statSync(file).size < 30 * 1024 * 1024, `${ref} is over 30 MB`);
+    }
+  }
+  assert.equal(new Set(vids.map((t) => t.match(/ src="([^"]+)"/u)[1])).size, 38, 'a clip is listed twice');
+  for (const word of ['求职', '简历', '找工作', '应聘', '跳槽', '李菁雅', '文化发展集团']) {
+    assert.ok(!page.includes(word), `page mentions ${word}`);
+  }
+  assert.match(html, /href="videos\/"/u, 'homepage has no link to the video corner');
+  // The pixel office's cinema loops silent teasers from videos/preview/: each must stay under 1 MB.
+  const previews = readdirSync(new URL('../videos/preview/', import.meta.url)).filter((f) => f.endsWith('.mp4'));
+  assert.ok(previews.length >= 4, `only ${previews.length} teasers`);
+  for (const f of previews) assert.ok(statSync(new URL(`../videos/preview/${f}`, import.meta.url)).size < 1024 * 1024, `preview/${f} is over 1 MB`);
 });
