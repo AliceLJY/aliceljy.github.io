@@ -137,7 +137,7 @@ test('the cat stays out of the way of links', () => {
 test('the toy-shelf strip reads the live game list and has a fallback', () => {
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   const strip = html.slice(html.indexOf('<div class="toy-drift"'), html.indexOf('</ul>', html.indexOf('<div class="toy-drift"')));
-  const games = [...strip.matchAll(/<a href="(https:\/\/aliceljy\.github\.io\/playground\/[\w-]+\/)"[^>]*><img src="https:\/\/aliceljy\.github\.io\/playground\/covers\/([\w-]+)\.webp" alt="([^"]+)"/gu)];
+  const games = [...strip.matchAll(/<a href="(https:\/\/play\.aliceljy\.xyz\/[\w-]+\/)"[^>]*><img src="https:\/\/play\.aliceljy\.xyz\/covers\/([\w-]+)\.webp" alt="([^"]+)"/gu)];
   assert.ok(games.length >= 4, `fallback list has only ${games.length} games`);
   for (const [, href, cover] of games) assert.ok(href.endsWith(`/${cover}/`), `${href} does not match cover ${cover}`);
   assert.match(script, /section\[data-key="games"\] a\.card/u);       // live list = the games shelf of the playground home page

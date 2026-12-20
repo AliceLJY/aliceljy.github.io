@@ -223,7 +223,7 @@
      名单从 playground 首页的小游戏栏实时读（她加新游戏，这里自动带上）；3 秒读不到或少于 4 个，就用 HTML 里写死的那份。 */
   var drift = document.getElementById('toy-drift');
   if (drift) {
-    var PG = 'https://aliceljy.github.io/playground/';
+    var PG = 'https://play.aliceljy.xyz/';
     var track = drift.querySelector('.toy-track');
     var PICK = 9, SPEED = 28; /* 一次挑几张；每秒飘多少像素 */
     var fallback = [].map.call(track.querySelectorAll('a'), function (a) {
@@ -240,7 +240,7 @@
       var doc = new DOMParser().parseFromString(html, 'text/html');
       return [].map.call(doc.querySelectorAll('section[data-key="games"] a.card'), function (a) {
         var h = a.getAttribute('href') || '', nameEl = a.querySelector('.name'), cover = a.getAttribute('data-cover');
-        var m = /^https:\/\/aliceljy\.github\.io\/([^\/]+)/.exec(h);
+        var m = /^https:\/\/aliceljy\.github\.io\/([^\/]+)/.exec(h) || /^https:\/\/(?!play\.)([a-z0-9-]+)\.aliceljy\.xyz\//.exec(h); /* 2026-12-20 起其他项目页在 <仓名>.aliceljy.xyz */
         if (!cover) cover = m ? 'covers/' + m[1] + '.webp' : (/^https?:/.test(h) ? '' : 'covers/' + h.replace(/\/.*$/, '') + '.webp');
         return {
           href: /^https?:/.test(h) ? h : PG + h,
